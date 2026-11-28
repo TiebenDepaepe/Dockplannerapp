@@ -92,6 +92,15 @@ export interface DockConfig {
     length: number;
     type: string;
   }[];
+  // Parts of the dock for passing visitors. Boats may moor there, but the part
+  // of a boat that lies inside one is drawn grey.
+  visitorSections?: VisitorSection[];
+}
+
+export interface VisitorSection {
+  start: number; // meters along the dock
+  length: number; // meters
+  label: string;
 }
 
 export interface DockGeometry {

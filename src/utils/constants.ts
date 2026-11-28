@@ -1,4 +1,4 @@
-export const DOCK_LENGTH = 152; // meters (76m straight + 76m curved)
+export const DOCK_LENGTH = 180; // meters, K2 (76m straight + 104m curved)
 export const MAX_BOAT_WIDTH = 10; // meters
 export const MIN_BOAT_LENGTH = 1; // meters
 export const MIN_BOAT_WIDTH = 1; // meters

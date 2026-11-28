@@ -2,6 +2,10 @@
 
 import { BoatData, DockGeometry } from '../types/dock';
 import { getFingerDockGeometry, getMooringZoneGeometry } from './dockGeometry';
+import { getVisitorSectionSpans } from './dockZones';
+
+// Fill for the part of a boat that lies in a visitor section (Passanten steiger)
+const VISITOR_SECTION_HULL_COLOR = '#C4C9D0';
 
 interface BoatRenderParams {
   ctx: CanvasRenderingContext2D;
@@ -26,6 +30,9 @@ export interface BoatHullOptions {
   mirrorText?: boolean; // when drawing inside a mirrored (scale(-1,1)) context
   textRotation?: number; // rotate the number back to screen-upright
   numberFontSize?: number;
+  // Stretches of the hull to fill grey, as [from, to] along the hull's x axis
+  // in pixels (the hull runs from -length/2 at the nose to +length/2)
+  greySpans?: { from: number; to: number }[];
 }
 
 // Draw the boat hull centered at the origin, nose pointing to -X
@@ -39,6 +46,7 @@ export function drawBoatHull(
     mirrorText = false,
     textRotation = 0,
     numberFontSize = 14,
+    greySpans = [],
   }: BoatHullOptions = {}
 ) {
   const halfLength = boatLengthPx / 2;
@@ -65,6 +73,18 @@ export function drawBoatHull(
   // Boat hull fill
   ctx.fillStyle = isSelected ? '#FCD34D' : '#FFFFFF';
   ctx.fill();
+
+  if (greySpans.length > 0) {
+    ctx.save();
+    ctx.clip();
+    ctx.shadowColor = 'transparent';
+    ctx.fillStyle = VISITOR_SECTION_HULL_COLOR;
+    greySpans.forEach(({ from, to }) => {
+      ctx.fillRect(from, -halfWidth, to - from, boatWidthPx);
+    });
+    ctx.restore();
+    traceHullPath();
+  }
 
   // Boat outline
   ctx.strokeStyle = 'rgba(0, 0, 0, 0.5)';
@@ -186,8 +206,18 @@ export function drawBoat({
     ctx.globalAlpha = 0.6;
   }
 
+  // The parts of the boat inside a visitor section, in hull pixels. Distance
+  // along the dock runs along +X here; a flipped boat is mirrored, so negate.
+  const direction = isFlipped ? -1 : 1;
+  const greySpans = getVisitorSectionSpans(boat, geometry.config).map(({ from, to }) => {
+    const a = direction * (from * scale - boatLengthPx / 2);
+    const b = direction * (to * scale - boatLengthPx / 2);
+    return { from: Math.min(a, b), to: Math.max(a, b) };
+  });
+
   drawBoatHull(ctx, boatLengthPx, boatWidthPx, {
     isSelected,
+    greySpans,
     numberLabel: boat.number.toString(),
     mirrorText: isFlipped,
   });

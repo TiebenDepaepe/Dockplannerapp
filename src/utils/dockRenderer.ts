@@ -293,11 +293,11 @@ export function drawDock({ ctx, geometry, startX, startY, scale, thickness, show
       ctx.clip();
       
       // Background highlight
-      ctx.fillStyle = 'rgba(255, 100, 100, 0.15)';
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.45)';
       ctx.fill();
 
       // Diagonal stripes
-      ctx.strokeStyle = 'rgba(200, 50, 50, 0.4)';
+      ctx.strokeStyle = 'rgba(185, 28, 28, 0.75)';
       ctx.lineWidth = 2;
       
       const regionWidth = (zone.length * scale);
@@ -316,11 +316,65 @@ export function drawDock({ ctx, geometry, startX, startY, scale, thickness, show
       ctx.restore();
 
       // Border for the zone
-      ctx.strokeStyle = 'rgba(200, 50, 50, 0.6)';
+      ctx.strokeStyle = 'rgba(185, 28, 28, 0.95)';
       ctx.lineWidth = 2;
       ctx.stroke();
     });
     ctx.restore();
+  }
+
+  // Draw visitor sections (e.g. Passanten steiger): a grey deck, a divider
+  // where the section begins and its name on the land side
+  if (geometry.config.visitorSections) {
+    geometry.config.visitorSections.forEach(section => {
+      const startIdx = Math.max(0, Math.min(samples, Math.round((section.start / totalLength) * samples)));
+      const endIdx = Math.max(0, Math.min(samples, Math.round(((section.start + section.length) / totalLength) * samples)));
+      if (startIdx >= endIdx) return;
+
+      ctx.save();
+      ctx.beginPath();
+      for (let i = startIdx; i <= endIdx; i++) {
+        if (i === startIdx) ctx.moveTo(topPoints[i].x, topPoints[i].y);
+        else ctx.lineTo(topPoints[i].x, topPoints[i].y);
+      }
+      for (let i = endIdx; i >= startIdx; i--) {
+        ctx.lineTo(bottomPoints[i].x, bottomPoints[i].y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(156, 163, 175, 0.85)';
+      ctx.fill();
+
+      // Divider across the dock at both ends of the section
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.lineWidth = 3;
+      [startIdx, endIdx].forEach(i => {
+        if (i === 0 || i === samples) return; // the dock's own end needs no divider
+        ctx.beginPath();
+        ctx.moveTo(topPoints[i].x, topPoints[i].y);
+        ctx.lineTo(bottomPoints[i].x, bottomPoints[i].y);
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      if (showLabels) {
+        const mid = geometry.getPointAtDistance(section.start + section.length / 2, startX, startY, scale);
+        const landAngle = mid.angle + Math.PI / 2;
+        const labelOffset = thickness / 2 + 16;
+
+        ctx.save();
+        ctx.translate(mid.x + Math.cos(landAngle) * labelOffset, mid.y + Math.sin(landAngle) * labelOffset);
+        ctx.rotate(mid.angle);
+        ctx.font = 'bold 13px system-ui';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const textWidth = ctx.measureText(section.label).width;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.fillRect(-textWidth / 2 - 6, -10, textWidth + 12, 20);
+        ctx.fillStyle = '#374151';
+        ctx.fillText(section.label, 0, 0);
+        ctx.restore();
+      }
+    });
   }
 
   // Draw finger docks

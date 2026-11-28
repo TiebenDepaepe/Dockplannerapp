@@ -7,15 +7,30 @@ const ZOMERBERGING_YARD = createZomerbergingYard();
 // K2 and Zomerberging each have a winter counterpart: the same quay under
 // another name, holding its own boats. They share one layout so the summer and
 // winter maps cannot drift apart.
+// K2 was 76m straight + a 76m curve turning 40°. It was lengthened at the tip
+// to 180m by carrying the same curve on, so the bend keeps its radius and turns
+// further. Saved boat positions are measured from the start and do not move.
+const K2_STRAIGHT_LENGTH = 76;
+const K2_DEGREES_PER_METER_OF_CURVE = 40 / 76;
+const K2_CURVE_LENGTH = DOCK_LENGTH - K2_STRAIGHT_LENGTH;
+const K2_VISITOR_SECTION_LENGTH = 50;
+
 const K2_LAYOUT: Omit<DockConfig, 'id' | 'name'> = {
   type: 'straight-with-curve',
   totalLength: DOCK_LENGTH,
   width: 3,
-  straightSectionLength: DOCK_LENGTH / 2,
-  curveSectionLength: DOCK_LENGTH / 2,
-  curveAngleDegrees: 40,
+  straightSectionLength: K2_STRAIGHT_LENGTH,
+  curveSectionLength: K2_CURVE_LENGTH,
+  curveAngleDegrees: K2_CURVE_LENGTH * K2_DEGREES_PER_METER_OF_CURVE,
   // Boat 1 is at the far tip of the curved section
   reverseNumbering: true,
+  visitorSections: [
+    {
+      start: DOCK_LENGTH - K2_VISITOR_SECTION_LENGTH,
+      length: K2_VISITOR_SECTION_LENGTH,
+      label: 'Passanten steiger',
+    },
+  ],
 };
 
 const ZOMERBERGING_LAYOUT: Omit<DockConfig, 'id' | 'name'> = {
@@ -190,7 +205,7 @@ export const DOCKS: Record<string, DockConfig> = {
   },
   'zomerberging-winter': {
     id: 'zomerberging-winter',
-    name: 'Zomerberging Winter',
+    name: 'Droogparking Winter',
     ...ZOMERBERGING_LAYOUT,
   },
 };
